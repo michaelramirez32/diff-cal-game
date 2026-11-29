@@ -998,11 +998,12 @@
   CCBag.clear();                                                      // unsolved scrolls stay in the level they came from
   load();
   paintReveal(START.x, START.y, 175);
-  Promise.all([loadImg('map', 'assets/overworld.jpg'), loadImg('world', 'assets/world.jpg'), loadImg('kow', A + 'king-ow.png'), loadImg('katk', A + 'king-atk.png'),
+  Promise.race([Promise.all([loadImg('map', 'assets/overworld.jpg'), loadImg('world', 'assets/world.jpg'), loadImg('kow', A + 'king-ow.png'), loadImg('katk', A + 'king-atk.png'),
                loadImg('block', 'assets/blockers.png'), loadImg('vortex', 'assets/portal_swirl.jpg'), ...NAMES.map(n => loadImg(n, A + n + '.png')),
-               document.fonts ? document.fonts.load("20px 'Press Start 2P'").catch(() => {}) : 0]).then(() => {
+               ]), new Promise(r => setTimeout(r, 12000))]).then(() => {
     cam.x = clamp(P.x - W / 2, 0, WW - W); cam.y = clamp(P.y - 60 - H / 2, 0, WH - H);
-    buildMask(); buildWater(); buildTrees();
+    try { buildMask(); } catch (e) { console.warn('mask off:', e); }
+    buildWater(); buildTrees();
     P.hm = kingHeight();
     maskedDirty = true; refreshMasked(true);
     requestAnimationFrame(t => { last = t; frame(t); });
