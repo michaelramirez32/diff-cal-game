@@ -63,7 +63,7 @@
  
   /* ---------------- assets ---------------- */
   const IMG = {};
-  const NAMES = ['king-ow', 'king-atk', 'hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_solved', 'hud_map', 'hud_gear', 'inventory_bag', 'zombie_walk_strip', 'zombie_attack_strip', 'officer_walk_strip', 'officer_attack_strip', 'demon_walk_strip', 'demon_attack_strip', 'boss_walk_strip', 'boss_attack_strip', 'sunk_walk_strip', 'sunk_attack_strip'];
+  const NAMES = ['king-ow', 'king-atk', 'hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_solved', 'hud_map', 'hud_gear', 'inventory_bag', 'zombie_walk_strip', 'zombie_attack_strip', 'zombie2_walk_strip', 'zombie2_attack_strip', 'officer_walk_strip', 'officer_attack_strip', 'demon_walk_strip', 'demon_attack_strip', 'boss_walk_strip', 'boss_attack_strip', 'sunk_walk_strip', 'sunk_attack_strip'];
   const loadImg = n => new Promise(res => {
     const i = new Image(); i.onload = () => res(IMG[n] = i); i.onerror = () => res(IMG[n] = null); i.src = A + n + '.png';
   });
@@ -299,7 +299,7 @@
   const SPAWN_X = [1000, 1250, 1700, 1820, 1120];
   const ETYPES = {
     zombie:  { img: 'zombie_walk_strip', frames: 10, atkImg: 'zombie_attack_strip', atkFrames: 8, atkFx: true, art: 1, hw: 34, ch: 120, hit: 170, drawH: 200, hp: 3, speed: 95, dmg: .5, name: 'ZOMBIES' },
-    zombie2: { img: 'zombie_walk_strip', frames: 10, atkImg: 'zombie_attack_strip', atkFrames: 8, atkFx: true, art: 1, hw: 34, ch: 120, hit: 170, drawH: 200, hp: 3, speed: 95, dmg: .5, name: 'ZOMBIES' },
+    zombie2: { img: 'zombie2_walk_strip', frames: 8, atkImg: 'zombie2_attack_strip', atkFrames: 4, atkFx: true, art: 1, hw: 34, ch: 120, hit: 170, drawH: 200, hp: 3, speed: 95, dmg: .5, name: 'ZOMBIES' },
     officer: { img: 'officer_walk_strip', frames: 7, atkImg: 'officer_attack_strip', atkFrames: 6, art: 1, hw: 38, ch: 125, hit: 175, drawH: 200, hp: 6, speed: 125, dmg: .5, name: 'OFFICERS' },
     demon:   { img: 'demon_walk_strip', frames: 6, atkImg: 'demon_attack_strip', atkFrames: 6, atkFx: true, art: 1, hw: 42, ch: 130, hit: 180, drawH: 200, hp: 5, speed: 105, dmg: .5, name: 'DEMONS' },
     boss:    { img: 'boss_walk_strip', frames: 6, atkImg: 'boss_attack_strip', atkFrames: 4, atkFx: true, boss: true, art: 1, hw: 60, ch: 170, hit: 240, drawH: 280, hp: 26, speed: 85, dmg: 1, name: 'CRYSTAL LORD' },
@@ -1061,7 +1061,7 @@
   /* ---------------- touch buttons (phones/tablets) ---------------- */
   if (matchMedia('(pointer:coarse)').matches) {
     const box = document.createElement('div'); box.id = 'touch';
-    box.innerHTML = '<div class="grp"><button data-k="left">&#9664;</button><button data-k="right">&#9654;</button></div><div class="grp"><button data-k="a1">Z</button><button data-k="a2">X</button><button data-k="a3">C</button></div><div class="grp"><button data-k="jump">JUMP</button></div>';
+    box.innerHTML = '<div class="grp"><button data-k="left">&#9664;</button><button data-k="right">&#9654;</button></div><div class="grp"><button data-k="a1">Z</button><button data-k="a2">X</button><button data-k="a3">C</button><button data-k="jump">JUMP</button></div>';
     document.body.appendChild(box);
     box.querySelectorAll('button').forEach(b => {
       const k = b.dataset.k;

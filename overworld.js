@@ -983,7 +983,8 @@
   }
   let fsTried = false;
   const autoFullscreen = e => {
-    if (fsTried || e.code === 'Escape' || e.code === 'KeyF') return;
+    const touch = matchMedia('(pointer:coarse)').matches;
+    if ((fsTried && !touch) || e.code === 'Escape' || e.code === 'KeyF') return;
     fsTried = true; if (!fsEl()) goFullscreen();
   };
   addEventListener('pointerdown', autoFullscreen); addEventListener('keydown', autoFullscreen);

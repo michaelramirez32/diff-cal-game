@@ -32,7 +32,7 @@
     },
     snow: {
       maps: [{ img: 'assets/frost_map.png', title: 'FROST PEAKS' }],
-      ground: 480, monster: 'zombie', monsterName: 'ZOMBIES',
+      ground: 480, monster: 'zombie2', monsterName: 'ZOMBIES',
       story: [
         'The king freed the Lava Realm, but the trail of broken scrolls led him north, to the Frost Peaks.',
         'A blizzard of frozen numbers has locked every gate. Even the bravest scholars were buried in the ice.',
