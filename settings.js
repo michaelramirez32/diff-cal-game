@@ -47,16 +47,21 @@
     const t = () => tg.classList.toggle('on', CC.settings.mute);
     tg.onclick = () => { CC.settings.mute = !CC.settings.mute; t(); CC.save(); CC.click(); }; t();
   };
-  // touch devices: go fullscreen on the first tap (hides the browser bars) and lock landscape
-  if (matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 820) {
+  // phones / tablets: go fullscreen and lock landscape (retried on every tap, since browsers need a user gesture on each page)
+  const isPhone = matchMedia('(pointer:coarse)').matches || Math.min(screen.width, screen.height) < 820;
+  if (isPhone) {
     const goFull = () => {
       const el = document.documentElement;
-      if (document.fullscreenElement || !el.requestFullscreen) return;
-      el.requestFullscreen({ navigationUI: 'hide' })
-        .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}))
-        .catch(() => {});
+      if (document.fullscreenElement || document.webkitFullscreenElement) return;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) return;   // iPhone Safari has no page fullscreen: use Add to Home Screen (meta tags in each page)
+      try {
+        Promise.resolve(req.call(el, { navigationUI: 'hide' })).then(() => {
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        }).catch(() => {});
+      } catch (e) {}
     };
-    addEventListener('pointerup', goFull);
+    ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, goFull, { passive: true }));
   }
   CC.save();
 })();
