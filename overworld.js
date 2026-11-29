@@ -473,7 +473,8 @@
                   /* a pixel is water when blue beats red by at least `bOverR`, and isn't snow/white (r < maxR) */
                   bOverR: 24, minB: 60, maxR: 150 };
   let wMask = null, wLayer = null, wl = null, wPat = null;
-  function buildWater() {
+  function buildWater() { try { buildWaterInner(); } catch (e) { console.warn('water effect off:', e); wMask = null; wPat = null; } }
+  function buildWaterInner() {
     const img = IMG.world; if (!img) return;
     const s = WATER.scale, w = Math.ceil(WW / s), h = Math.ceil(WH / s);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -953,18 +954,20 @@
   });
 
   /* ---------------- touch buttons ---------------- */
-  if (matchMedia('(pointer:coarse)').matches) {
+  if (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
     const box = document.createElement('div'); box.id = 'touch';
     box.innerHTML = '<div class="grp dpad"><button data-k="up">&#9650;</button><button data-k="left">&#9664;</button><button data-k="down">&#9660;</button><button data-k="right">&#9654;</button></div>' +
                     '<div class="grp"><button data-k="map">MAP</button><button data-k="act">ACT</button></div>';
     document.body.appendChild(box);
     box.querySelectorAll('button').forEach(b => {
       const k = b.dataset.k;
-      const on = e => { e.preventDefault(); b.classList.add('down'); if (k === 'act') interact(); else if (k === 'map') toggleMap(); else held[k] = true; };
+      const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('down'); if (k === 'act') interact(); else if (k === 'map') toggleMap(); else held[k] = true; };
       const off = e => { e.preventDefault(); b.classList.remove('down'); if (k in held) held[k] = false; };
-      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
     });
   }
+
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = held.up = held.down = false; } });
 
   /* ---------------- FULL SCREEN ----------------
      The game goes full screen on your first click / key press (browsers only allow it after a click).
