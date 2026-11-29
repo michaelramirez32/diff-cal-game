@@ -61,7 +61,7 @@
         }).catch(() => {});
       } catch (e) {}
     };
-    ['pointerdown', 'touchend', 'keydown'].forEach(ev => addEventListener(ev, goFull, { passive: true }));
+    addEventListener('pointerup', goFull);   // same trigger as the home screen (index.html): fullscreen on the first lift of a tap
   }
   CC.save();
 })();
