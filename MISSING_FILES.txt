@@ -1,5 +1,0 @@
-Mga file na kailangan pang idagdag sa folder (wala sa upload):
-- lava_level.js   (level 1, Lava Realm; dapat window.CC_LEVEL na may id: 'lava')
-- overworld.js    (nasa folder na kung na-upload; i-check kung kumpleto)
-- home.js, home.css (nasa folder na; i-check kung kumpleto)
-- lahat ng images, sounds, at sprites sa assets/ (tingnan ang assets/README.txt)

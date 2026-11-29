@@ -473,8 +473,7 @@
                   /* a pixel is water when blue beats red by at least `bOverR`, and isn't snow/white (r < maxR) */
                   bOverR: 24, minB: 60, maxR: 150 };
   let wMask = null, wLayer = null, wl = null, wPat = null;
-  function buildWater() { try { buildWaterInner(); } catch (e) { console.warn('water effect off:', e); wMask = null; wPat = null; } }
-  function buildWaterInner() {
+  function buildWater() {
     const img = IMG.world; if (!img) return;
     const s = WATER.scale, w = Math.ceil(WW / s), h = Math.ceil(WH / s);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -954,20 +953,18 @@
   });
 
   /* ---------------- touch buttons ---------------- */
-  if (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
+  if (matchMedia('(pointer:coarse)').matches) {
     const box = document.createElement('div'); box.id = 'touch';
     box.innerHTML = '<div class="grp dpad"><button data-k="up">&#9650;</button><button data-k="left">&#9664;</button><button data-k="down">&#9660;</button><button data-k="right">&#9654;</button></div>' +
                     '<div class="grp"><button data-k="map">MAP</button><button data-k="act">ACT</button></div>';
     document.body.appendChild(box);
     box.querySelectorAll('button').forEach(b => {
       const k = b.dataset.k;
-      const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('down'); if (k === 'act') interact(); else if (k === 'map') toggleMap(); else held[k] = true; };
+      const on = e => { e.preventDefault(); b.classList.add('down'); if (k === 'act') interact(); else if (k === 'map') toggleMap(); else held[k] = true; };
       const off = e => { e.preventDefault(); b.classList.remove('down'); if (k in held) held[k] = false; };
-      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('pointerleave', off);
     });
   }
-
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = held.up = held.down = false; } });
 
   /* ---------------- FULL SCREEN ----------------
      The game goes full screen on your first click / key press (browsers only allow it after a click).
@@ -983,8 +980,7 @@
   }
   let fsTried = false;
   const autoFullscreen = e => {
-    const touch = matchMedia('(pointer:coarse)').matches;
-    if ((fsTried && !touch) || e.code === 'Escape' || e.code === 'KeyF') return;
+    if (fsTried || e.code === 'Escape' || e.code === 'KeyF') return;
     fsTried = true; if (!fsEl()) goFullscreen();
   };
   addEventListener('pointerdown', autoFullscreen); addEventListener('keydown', autoFullscreen);
@@ -999,12 +995,11 @@
   CCBag.clear();                                                      // unsolved scrolls stay in the level they came from
   load();
   paintReveal(START.x, START.y, 175);
-  Promise.race([Promise.all([loadImg('map', 'assets/overworld.jpg'), loadImg('world', 'assets/world.jpg'), loadImg('kow', A + 'king-ow.png'), loadImg('katk', A + 'king-atk.png'),
+  Promise.all([loadImg('map', 'assets/overworld.jpg'), loadImg('world', 'assets/world.jpg'), loadImg('kow', A + 'king-ow.png'), loadImg('katk', A + 'king-atk.png'),
                loadImg('block', 'assets/blockers.png'), loadImg('vortex', 'assets/portal_swirl.jpg'), ...NAMES.map(n => loadImg(n, A + n + '.png')),
-               ]), new Promise(r => setTimeout(r, 12000))]).then(() => {
+               document.fonts ? document.fonts.load("20px 'Press Start 2P'").catch(() => {}) : 0]).then(() => {
     cam.x = clamp(P.x - W / 2, 0, WW - W); cam.y = clamp(P.y - 60 - H / 2, 0, WH - H);
-    try { buildMask(); } catch (e) { console.warn('mask off:', e); }
-    buildWater(); buildTrees();
+    buildMask(); buildWater(); buildTrees();
     P.hm = kingHeight();
     maskedDirty = true; refreshMasked(true);
     requestAnimationFrame(t => { last = t; frame(t); });

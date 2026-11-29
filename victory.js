@@ -23,7 +23,6 @@
         <button class="vt-btn" data-a="next">${hasNext ? 'CONTINUE TO THE NEXT LEVEL' : 'BACK TO THE OVERWORLD'}</button>
         <button class="vt-btn vt-exit" data-a="exit">EXIT</button>
       </div>`;
-    window.dispatchEvent(new Event('cc:pause'));   // patigilin ang game sa likod ng victory screen
     document.body.appendChild(el);
     el.addEventListener('click', e => {
       const a = e.target.closest('button')?.dataset.a;

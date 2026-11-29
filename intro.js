@@ -32,7 +32,7 @@
     },
     snow: {
       maps: [{ img: 'assets/frost_map.png', title: 'FROST PEAKS' }],
-      ground: 480, monster: 'zombie2', monsterName: 'ZOMBIES',
+      ground: 480, monster: 'zombie', monsterName: 'ZOMBIES',
       story: [
         'The king freed the Lava Realm, but the trail of broken scrolls led him north, to the Frost Peaks.',
         'A blizzard of frozen numbers has locked every gate. Even the bravest scholars were buried in the ice.',
@@ -205,10 +205,7 @@
   el.querySelectorAll('.in-fx').forEach(c => stopScenes.push(startScene(c, R.ground, R.monster)));
  
   /* the game is paused while the intro plays (pause.js / game.js listen for these) */
-  /* ipadala ang pause pagkatapos ma-load ang lahat ng script, para may listener na ang game */
-const announcePause = () => window.dispatchEvent(new Event('cc:pause'));
-if (document.readyState === 'complete') setTimeout(announcePause, 0);
-else addEventListener('load', announcePause, { once: true });
+  window.dispatchEvent(new Event('cc:pause'));
  
   /* ---------- waiting helpers ---------- */
   let pending = null;      // resolves the current "press to continue" wait
