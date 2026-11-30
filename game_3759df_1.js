@@ -141,6 +141,7 @@
     if (!keys[e.code]) {
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') jumpPressedAt = G.T;
       if (ATK_KEYS[e.code]) startAtk(ATK_KEYS[e.code]);
+      if (e.code === 'KeyI' && !G.paused && (G.state === 'play' || G.state === 'spawn')) { CC.click(); CCBag.open(); }
       if (DEBUG && e.code === 'KeyH') Game.damage(1);              // test keys (DEBUG only)
       if (DEBUG && e.code === 'KeyJ') Game.heal(1);
       if (e.code === 'Enter' && G.state === 'dead' && G.deadT > DEAD_READY) Game.restart();
