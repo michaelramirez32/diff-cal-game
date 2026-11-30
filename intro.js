@@ -183,7 +183,7 @@
       <div class="in-king"></div>
       <div class="in-banner"></div>
       <div class="in-scrolls">
-        <h2>THE 6 SCROLLS OF CALCULUS</h2>
+        <h2>THE SCROLLS OF CALCULUS</h2>
         ${R.scrolls.map((s, i) => `<p class="in-row" style="--i:${i}"><b>${i + 1}</b>${s}</p>`).join('')}
         <p class="in-tip">PRESS SPACE TO CONTINUE</p>
       </div>
