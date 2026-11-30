@@ -1108,7 +1108,8 @@
     ctx.restore();
     if (UNDER) drawUnderFront();
     ctx.drawImage(vig, 0, 0, W, H);
-    if (G.state !== 'dead') { drawHUD(); drawBagBadge(); }     // HUD disappears the moment the king dies
+    drawHUD();
+    drawBagBadge();
     drawBossBar();
     drawWaveUI();
     drawOverlay();
