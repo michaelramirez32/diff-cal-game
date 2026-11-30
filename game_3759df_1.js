@@ -117,7 +117,7 @@
      and from DEAD_READY the YES / NO buttons and ENTER work.
      assets/gameover.mp3 plays the moment the king dies (the level music pauses, and comes back on restart). */
   const DEAD_SHOW = 1.7, DEAD_READY = 2.6;
-  const overSnd = new Audio('assets/gameover.mp3'); overSnd.preload = 'auto'; overSnd.loop = true;   // keeps repeating until YES / NO is clicked
+  const overSnd = new Audio('assets/gameover.mp3'); overSnd.preload = 'auto'; overSnd.loop = false;  // plays once (Game_Over_Sound_Effect.mp3, saved as assets/gameover.mp3)
   const levelMusic = () => document.getElementById('bgm');
   function playOver() {
     const m = levelMusic(); if (m) m.pause();
