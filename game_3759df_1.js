@@ -52,6 +52,9 @@
     try { const p = JSON.parse(localStorage.getItem('cc_progress') || '{}'); p[id] = true; localStorage.setItem('cc_progress', JSON.stringify(p)); } catch (e) {}
   };
  
+  /* victory.js (showVictory) - the win screen. It is opened when the portal is reached, or when the final boss ending is over. */
+  const showVictoryScreen = () => { if (window.showVictory) window.showVictory(LEVEL_ID); };
+
   /* ---------------- HUD layout (1920x1080 design pixels) ---------------- */
   const HUD = {
     health: { x: 15, y: 20 }, slotX: 156, slotY: 45, slotPitch: 72, pad: 3, maxHearts: 4,
@@ -320,6 +323,7 @@
  
   /* the exit portal only opens when: the waves are finished, no scroll is left on the floor, and the bag has no unsolved scroll */
   function exitBlock() {
+    if (CCBag.need > 0 && CCBag.solved() >= CCBag.need) return '';   // scroll quota met: the exit opens even if waves are left
     if (waveLocked() || Game.enemies.length) return 'FINISH THE WAVE FIRST!';
     if (items.some(it => !it.coin)) return 'PICK UP THE SCROLL FIRST!';
     if (CCBag.solved() < CCBag.need) return 'SOLVE ' + CCBag.need + ' SCROLLS TO FINISH (' + CCBag.solved() + '/' + CCBag.need + ')';
@@ -383,6 +387,9 @@
     const cd = COIN_DROPS[e.type] || [2, 3];
     dropCoins(e.cx, e.fy - 90, cd[0] + ((Math.random() * (cd[1] - cd[0] + 1)) | 0));   // + some coins
   }
+  /* melee hits only land when the king's body is at the monster's height. Standing on a crate / platform above it is safe.
+     The necromancer (boss) is long range, so its hits are not limited by height. */
+  const meleeReach = e => P.y > e.fy - e.D.hit && P.y - P.h < e.fy;
   const ZOMBIE_BITE = .25;                                              // a zombie bite takes a QUARTER of a heart (4 bites = 1 heart)
   function zombieTouch(e) { Game.damage(ZOMBIE_BITE, e.cx); }
   function updateEnemy(e, dt) {
@@ -395,14 +402,14 @@
       let tx = 0;
       if (e.atk > 0) {                                                  // zombie claw attack (0.7 s): hits at the lunge
         e.atk -= dt; e.face = want;
-        if (!e.hitDone && e.atk < (D.hitAt || .5)) { e.hitDone = true; if (adx < 150) Game.damage(D.dmg || 1, e.cx); }
+        if (!e.hitDone && e.atk < (D.hitAt || .5)) { e.hitDone = true; if (adx < 150 && (D.boss || meleeReach(e))) Game.damage(D.dmg || 1, e.cx); }
         if (D.boss && !e.fired && e.atk < .35) { e.fired = true; if (adx >= 150) spawnBolt(e); }
       } else if (e.wind > 0) {                                          // officer winds up: stands still, telegraphs the attack
         e.wind -= dt; e.face = want;
         if (e.wind <= 0) { e.lunge = .5; e.hitDone = false; }
       } else if (e.lunge > 0) {                                         // officer lunge: damage while the saber is out
         e.lunge -= dt; tx = e.face * 180;
-        if (!e.hitDone && adx < 140) { e.hitDone = true; Game.damage(D.dmg || 1, e.cx); }
+        if (!e.hitDone && adx < 140) { e.hitDone = true; if (meleeReach(e)) Game.damage(D.dmg || 1, e.cx); }
       } else if (D.boss) {
         tx = bossThink(e, dt, dx, adx, want);
       } else {
@@ -655,7 +662,7 @@
         if (why) {                                                      // the exit stays shut until the wave is done and every scroll is solved
           P.x = FALL.x - P.hw; if (P.vx > 0) P.vx = 0;
           if (toast.t < .5) { toast.t = 2.2; toast.text = why; sfx.wrong(); }
-        } else { G.state = 'done'; G.doneT = 0; sfx.clear(); markCleared(LEVEL_ID); }   // portal = level finished
+        } else { G.state = 'done'; G.doneT = 0; sfx.clear(); markCleared(LEVEL_ID); showVictoryScreen(); }   // portal = level finished
       }
     }
     camX += (camTarget() - camX) * Math.min(1, dt * 6);                  // camera follows the king smoothly
@@ -758,7 +765,7 @@
   }
   function advanceEnding() {
     if (!G.ending) return;
-    if (++G.ending.i >= ENDING.length) { G.ending = null; G.leaving = true; location.href = 'overworld.html'; return; }
+    if (++G.ending.i >= ENDING.length) { G.ending = null; G.leaving = true; showVictoryScreen(); return; }
     G.ending.t = 0; sfx.area();
   }
   function drawEnding() {
