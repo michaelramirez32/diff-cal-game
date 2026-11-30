@@ -26,24 +26,24 @@
   const W = 1920, H = 1080, A = 'assets/sprites/';
   const cv = document.getElementById('game'), ctx = cv.getContext('2d');
   cv.width = W; cv.height = H;
-
+ 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const TAU = Math.PI * 2;
-
+ 
   /* ---------------- what is visible ----------------
      false = off (clear picture), true = on (old look) */
   const VIEW = { darkness: false, fogDrift: true, vignette: true, dim: true };   // dim = less bright night look, fogDrift = moving fog, vignette = dark edges
   const DEBUG = false;                                             // true = debug keys K / B / V
   let showBlock = false;
-
+ 
   /* ---------------- world data ----------------
      Everything below is in MAP-IMAGE pixels (assets/overworld.jpg is 1920x738).
      The real world picture (assets/world.jpg) is ZOOM times bigger and is drawn 1:1 (no stretching),
      so the player only sees the part around him - first-person-ish POV, not the whole map. */
   const MW = 1920, MH = 738, ZOOM = 2.4;                              // assets/world.jpg = 4608x1771 = map * ZOOM (built from your 6 HD pictures)
   const WW = Math.round(MW * ZOOM), WH = Math.round(MH * ZOOM);
-
+ 
   const HUB = { cx: 930, cy: 412, rx: 130, ry: 82 };               // the crossroads
   const PYR = { cx: 937, cy: 428, rx: 52, ry: 26 };                // the stone pyramid (can't walk through it)
   const PATH_HALF = 36;                                             // half width of every path
@@ -68,7 +68,7 @@
   const gateCentre = p => [(p.gate[0][0] + p.gate[1][0]) / 2, (p.gate[0][1] + p.gate[1][1]) / 2];
   const SPAWN = { x: 1240, y: 547 };                                 // the king starts ON THE BRIDGE
   const PYR_POLY = [[933, 349], [884, 414], [937, 450], [989, 416]];   // pyramid outline (to hide the king behind it)
-
+ 
   /* BLOCKER WALLS come from assets/blockers.png (1920x738, black = wall). It was made from the coloured lines
      you drew on the picture. If that file is missing the game falls back to the old hand-typed lines below
      (drawn on the 2576x990 picture, converted to map pixels with AS). */
@@ -98,7 +98,7 @@
     [[1120,648],[1130,680],[1170,700],[1250,690],[1320,665],[1360,655],[1348,690]],
     [[752,660],[670,765]], [[935,730],[910,780],[865,820]], [[820,825],[780,880],[710,945]]
   ];
-
+ 
   /* walkable mask: built once (after blockers.png is loaded), then we just read pixels */
   let mask = null, blockDbg = null;
   function buildMask() {
@@ -135,7 +135,7 @@
     const i = iy * MW + ix;
     return mask[i * 4] > 128 && !(TREE.solid && TREE.solid[i]);
   };
-
+ 
   /* ---------------- HUD layout (same as game.js) ----------------
      The mini map was removed. The bag sits right under the settings gear. */
   const HUD = {
@@ -144,14 +144,14 @@
     gear: { x: 1752, y: 58, w: 118, h: 107 },
     bag:  { x: 1757, y: 172, w: 108, h: 108 }
   };
-
+ 
   /* ---------------- assets ---------------- */
   const IMG = {};
   const loadImg = (n, src) => new Promise(res => {
     const i = new Image(); i.onload = () => res(IMG[n] = i); i.onerror = () => res(IMG[n] = null); i.src = src;
   });
-  const NAMES = ['hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_gear', 'inventory_bag'];
-
+  const NAMES = ['hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_solved', 'hud_gear', 'inventory_bag'];
+ 
   /* ---------------- sound ---------------- */
   let ac;
   function beep(f0, f1, dur, vol = .12, type = 'square') {
@@ -171,7 +171,7 @@
     discover: () => beep(520, 780, .1, .06, 'sine'),
     complete: () => [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => beep(f, f * 1.01, .35, .12, 'sine'), i * 140))
   };
-
+ 
   /* ---------------- input ---------------- */
   const keys = Object.create(null);
   const held = { left: false, right: false, up: false, down: false };
@@ -198,7 +198,7 @@
   addEventListener('keydown', e => {
     if (G.mapOpen && (e.key === 'Escape' || e.key.toLowerCase() === 'p')) { e.stopImmediatePropagation(); closeMap(); }
   }, true);
-
+ 
   /* ---------------- state ---------------- */
   const G = { T: 0, paused: false, mapOpen: false, mapT: 0, fade: 0, leaving: null, emerge: null, toast: '', toastT: 0, banner: 0 };
   /* coming back from a level: the king appears where he entered (the same portal), not on the bridge */
@@ -208,7 +208,7 @@
   const cam = { x: 0, y: 0 };
   const Overworld = window.Overworld = { player: P, portals: PORTALS, levels: { lava: 'game_lava.html', snow: 'game_frost.html', teal: 'game_sunken.html', purple: 'crystal.html' }, onBag: null };
   const rx = () => P.x / ZOOM, ry = () => P.y / ZOOM;                  // player position in map-image pixels
-
+ 
   /* ---------------- fog of war / exploration ---------------- */
   const RS = 4, RW = MW / RS, RH = Math.ceil(MH / RS);                 // reveal canvas = map / 4
   const reveal = document.createElement('canvas'); reveal.width = RW; reveal.height = RH;
@@ -216,7 +216,7 @@
   const masked = document.createElement('canvas'); masked.width = MW; masked.height = MH;   // map picture * reveal
   const mctx = masked.getContext('2d');
   let maskedDirty = true, lastMasked = 0, saveDirty = false, lastSave = 0;
-
+ 
   /* points along every path - when the king gets near, that bit of road counts as "discovered" */
   const POINTS = [];
   for (const [ox, oy] of [[0, 0], [-90, 0], [90, 0], [0, -55], [0, 55]]) POINTS.push({ x: HUB.cx + ox, y: HUB.cy + oy, got: false });
@@ -228,7 +228,7 @@
     const e = p[p.length - 1]; POINTS.push({ x: e[0], y: e[1], got: false });
   }
   let complete = false;
-
+ 
   function paintReveal(mx, my, r) {
     const g = rctx.createRadialGradient(mx / RS, my / RS, 0, mx / RS, my / RS, r / RS);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.55, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -281,7 +281,7 @@
     } catch (e) {}
   }
   addEventListener('beforeunload', () => saveDirty && save());
-
+ 
   /* ---------------- player ---------------- */
   /* ---------------- attack (visual only: the overworld has no enemies) ----------------
      Z = slash, X = dash thrust, C = slam. Same sheet and frames as the level. */
@@ -299,7 +299,7 @@
     if (ATK.cur && (ATK.cur.t += dt) >= ATK.cur.dur) ATK.cur = null;
   }
   addEventListener('keydown', e => { if (!e.repeat && ATK_KEYS[e.code]) startAtk(ATK_KEYS[e.code]); });
-
+ 
   const SPEED = 300;                                                   // world px per second (was 430 - lower = slower walk)
   const FEET = 6;                                                      // half width of his feet (map px) - smaller = fits narrow bridges better
   function tryMove(nx, ny) {                                           // feet must stay on the road (3 sample points)
@@ -339,7 +339,7 @@
       P.frame = f;
     } else { P.frame = 0; P.anim = 0; }
   }
-
+ 
   /* ---------------- portals ---------------- */
   function nearPortal() {                                              // close to the middle of a portal's gate line
     let best = null, bd = 90;
@@ -378,7 +378,7 @@
       sfx.enter(); beep(60, 900, 4.2, .12, 'sawtooth'); CC.vibrate && CC.vibrate(120);
     } else { sfx.deny(); G.toast = p.name + ' - COMING SOON'; G.toastT = 2.2; }
   }
-
+ 
   /* ---------------- inventory bag ----------------
      Click the bag (or press I). Right now it only shows a message.
      When the inventory screen is ready, set  Overworld.onBag = () => { ... }  or edit openBag(). */
@@ -387,14 +387,14 @@
     CC.click && CC.click();
     CCBag.open();
   }
-
+ 
   /* ---------------- map overlay ---------------- */
   const MAPBOX = { x: 240, y: 190, w: 1440, h: Math.round(1440 * MH / MW) };   // smaller so the frame never touches the bag
   function openMap() { if (G.paused || G.leaving) return; G.mapOpen = true; G.mapT = 0; refreshMasked(true); CC.click && CC.click(); }
   function closeMap() { G.mapOpen = false; CC.click && CC.click(); }
   function toggleMap() { G.mapOpen ? closeMap() : openMap(); }
   const revealedAt = (mx, my) => rctx.getImageData(clamp(Math.floor(mx / RS), 0, RW - 1), clamp(Math.floor(my / RS), 0, RH - 1), 1, 1).data[3] > 140;
-
+ 
   /* leather frame in the same pixel style as the bag: dark outline, brown leather, stitches, metal studs + buckle.
      When the map is complete the leather turns gold. */
   function drawLeatherFrame(b, gold) {
@@ -457,11 +457,11 @@
     ctx.font = "16px 'Press Start 2P', monospace"; ctx.fillStyle = '#c9a06a'; ctx.fillText('M / ESC / CLICK TO CLOSE', W / 2, b.y + b.h + 136);
     ctx.restore();
   }
-
+ 
   /* ---------------- ambient particles ---------------- */
   const motes = Array.from({ length: 46 }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-14, 14), vy: rnd(-26, -6), r: rnd(1.2, 3), p: rnd(0, TAU) }));
   const cloudsFog = Array.from({ length: 24 }, () => ({ x: rnd(0, WW), y: rnd(0, WH), r: rnd(260, 520), v: rnd(5, 18), a: rnd(.10, .2), ph: rnd(0, TAU) }));
-
+ 
   /* ---------------- ANIMATED WATER ----------------
      The game finds the water by itself: when world.jpg loads it scans the picture once (at 1/6 size)
      and marks every blue / teal pixel as water. Only those pixels get the moving effect:
@@ -522,7 +522,7 @@
     ctx.drawImage(wLayer, 0, 0);
     if (WATER.debug) { ctx.save(); ctx.globalAlpha = .45; ctx.drawImage(wMask, cam.x / s, cam.y / s, W / s, H / s, 0, 0, W, H); ctx.restore(); }
   }
-
+ 
   /* ---------------- REALM EFFECTS (around every portal) ----------------
      lava = rising embers, snow = falling flakes, teal = bubbles, purple = crystal sparkles */
   const REALM = {
@@ -554,7 +554,7 @@
     }
     ctx.restore();
   }
-
+ 
   /* ---------------- drawing ---------------- */
   const sx = wx => wx - cam.x, sy = wy => wy - cam.y;                  // world -> screen
   function drawWorld() {
@@ -665,7 +665,7 @@
       ctx.drawImage(IMG.world, Math.round(cam.x), Math.round(cam.y), W, H, 0, 0, W, H); ctx.restore();
     }
   }
-
+ 
   /* ---------------- TREES ----------------
      Like the water, the game finds the trees by itself: it scans overworld.jpg once and marks every green pixel.
      For each vertical run of green, the bottom ~22px is the trunk / lowest branches = SOLID (he can't walk into it).
@@ -740,22 +740,22 @@
      at lumalaki palapit sa screen, habang lalong bumibilis ang pag-ikot, hanggang sakupin ang buong screen.
      Ang gilid ng picture ay laging nasa labas ng screen. */
   const suckW = t => 1.2 + 22 * Math.pow(clamp(t / 4.2, 0, 1), 2.5);    // bilis ng pag-ikot (rad/s), lumalakas
-
+ 
   function drawSuckFx() {
     const s = G.suck; if (!s) return;
     const img = IMG.vortex;
     const t = s.t, p = clamp(t / s.dur, 0, 1), a = s.a || 0;
-
+ 
     // madilim na background habang lumalaki ang swirl
     ctx.save(); ctx.fillStyle = `rgb(6,2,12)`; ctx.fillRect(0, 0, W, H); ctx.restore();
     if (!img) return;
-
+ 
     const HALF = img.width / 2;
     const need = Math.hypot(W, H) / 2 + 40;                              // kailangan para sakupin ang buong screen (kahit sa dulo)
     const Smax = need * 1.15 / HALF;                                     // laki sa dulo: lampas ang gilid
     const grow = Math.pow(p, 2.4);                                       // mabagal muna, tapos biglang papalapit
     const S = .14 + (Smax - .14) * grow;
-
+ 
     ctx.save();
     ctx.globalAlpha = clamp(t / .35, 0, 1);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
@@ -765,12 +765,12 @@
     ctx.beginPath(); ctx.arc(0, 0, HALF * .97, 0, TAU); ctx.clip();   // laging bilog, hindi square
     ctx.drawImage(img, -HALF, -HALF, img.width, img.height);
     ctx.restore();
-
+ 
     // kumikinang na flash sa dulo bago lumipat ng page
     const flash = clamp((p - .85) / .15, 0, 1);
     if (flash > 0) { ctx.save(); ctx.fillStyle = `rgba(255,220,240,${flash * .6})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   }
-
+ 
   /* ---------------- COMING OUT OF THE PORTAL ----------------
      After a level the king steps out of the portal: a flash (leaving the vortex), a column of light, rings spreading on the
      ground, sparks, and he pops up from nothing with a little hop. Green light = the realm is cleared. */
@@ -823,50 +823,75 @@
     else ctx.fillText(matchMedia('(pointer:coarse)').matches ? 'TAP ACT TO ENTER' : 'PRESS E TO ENTER', x, y + 52);
     ctx.restore();
   }
-  /* HUD coin plate: stretched in the middle so 3-4 digit totals fit. COIN_EXTRA = how many pixels longer, COIN_SLICE = where it is stretched
-     (0-1 of the picture width: after the printed number, before the right end cap). */
-  const COIN_EXTRA = 100, COIN_SLICE = .8;
+  /* ---------------- HUD (same as the one in game_3759df_1.js) ----------------
+     Coin, hearts and gear are the same as in the levels. The scroll counter is per level,
+     so it is hidden on the overworld unless SHOW_SCROLLS is set to true. */
+  const SHOW_SCROLLS = false;
+  const COIN_W = 200;                                                   // coin HUD width on screen (px), same as the levels
+  const COIN_EXTRA = 80, COIN_SLICE = .8;                               // how far the coin plate stretches, and where
+  const COIN_TEXT = { x: .5, y: .5 };                                   // where the coin number sits inside the coin picture (0-1)
+  const hov = { gear: 0, gearOn: false, bag: 0, bagOn: false };
   function drawCoinPlate(im, x, y, s) {
     const sw = im.width, sh = im.height, cut = Math.round(sw * COIN_SLICE), mid = Math.max(2, Math.round(sw * .02));
     ctx.drawImage(im, 0, 0, cut, sh, x, y, cut * s, sh * s);
     ctx.drawImage(im, cut, 0, mid, sh, x + cut * s, y, mid * s + COIN_EXTRA, sh * s);
     ctx.drawImage(im, cut + mid, 0, sw - cut - mid, sh, x + (cut + mid) * s + COIN_EXTRA, y, (sw - cut - mid) * s, sh * s);
   }
-  const hov = { gear: 0, gearOn: false, bag: 0, bagOn: false };
   function drawHUD() {
     const hs = HUD.health;
     IMG.hud_health && ctx.drawImage(IMG.hud_health, hs.x, hs.y);
-    let hp = HUD.maxHearts;                                              // the health the king left the last level with
+ 
+    // hearts: the health the king left the last level with (saved in localStorage 'cc_hp')
+    let hp = HUD.maxHearts;
     try { const v = parseFloat(localStorage.getItem('cc_hp')); if (!isNaN(v)) hp = clamp(v, 0, HUD.maxHearts); } catch (e) {}
-    for (let i = 0; i < HUD.maxHearts; i++) {
-      const im = IMG.heart_full; if (!im) continue;
-      const x = hs.x + HUD.slotX - HUD.pad + i * HUD.slotPitch, y = hs.y + HUD.slotY - HUD.pad;
-      const frac = clamp(hp - i, 0, 1);                                  // 0 = empty, 1 = full, between = partly drained
-      if (frac < 1 && IMG.heart_empty) ctx.drawImage(IMG.heart_empty, x, y);
-      if (frac > 0) ctx.drawImage(im, 0, 0, im.width * frac, im.height, x, y, im.width * frac, im.height);
+    const base = IMG.heart_empty || IMG.heart_full;
+    for (let i = 0; i < HUD.maxHearts && base; i++) {
+      const frac = clamp(hp - i, 0, 1);                                 // 0 = empty, 1 = full, between = partly drained
+      let sc = 1;
+      if (frac > 0 && hp <= 1 && i === 0) sc += .09 * Math.max(0, Math.sin(G.T * 7));   // last heart beats
+      const cx = hs.x + HUD.slotX - HUD.pad + base.width / 2 + i * HUD.slotPitch, cy = hs.y + HUD.slotY - HUD.pad + base.height / 2;
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(sc, sc);
+      if (IMG.heart_empty) ctx.drawImage(IMG.heart_empty, -base.width / 2, -base.height / 2);
+      if (frac > 0 && IMG.heart_full) {
+        ctx.beginPath(); ctx.rect(-base.width / 2, -base.height / 2, base.width * frac, base.height); ctx.clip();
+        ctx.drawImage(IMG.heart_full, -base.width / 2, -base.height / 2);
+      }
+      ctx.restore();
     }
-    const OWC = IMG.hud_coin ? 130 / IMG.hud_coin.width : 1;          // overworld coin: 130 px wide on screen
-    IMG.hud_coin && drawCoinPlate(IMG.hud_coin, HUD.coin.x, HUD.coin.y, OWC);
-    {                                                                    // coin total (collected in the levels)
-      const im = IMG.hud_coin, cw = im ? im.width * OWC : 260, ch = im ? im.height * OWC : 90;
+ 
+    // coin plate + coin total (collected in the levels, saved in localStorage 'cc_coins')
+    const coinIm = IMG.hud_coin, coinS = coinIm ? COIN_W / coinIm.width : 1;
+    const cw = coinIm ? coinIm.width * coinS : 260, ch = coinIm ? coinIm.height * coinS : 90;
+    coinIm && drawCoinPlate(coinIm, HUD.coin.x, HUD.coin.y, coinS);
+    if (SHOW_SCROLLS) {                                                 // scroll counter below the coin: [scroll] 0/6
+      const sIm = IMG.hud_solved, iH = 56, iS = sIm ? iH / sIm.height : 1, iW = sIm ? sIm.width * iS : 0;
+      const ix = HUD.coin.x + 6, iy = HUD.coin.y + ch + 10;
+      if (sIm) ctx.drawImage(sIm, ix, iy, iW, iH);
+      ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = "26px 'Press Start 2P', monospace";
+      ctx.lineWidth = 6; ctx.strokeStyle = '#12082b'; ctx.fillStyle = '#fff';
+      const txt = CCBag.solved() + '/' + CCBag.need, tx = ix + iW + 10, ty = iy + iH / 2;
+      ctx.strokeText(txt, tx, ty); ctx.fillText(txt, tx, ty); ctx.restore();
+    }
+    {
       let n = 0; try { n = parseInt(localStorage.getItem('cc_coins') || '0', 10) || 0; } catch (e) {}
       ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = "30px 'Press Start 2P', monospace";
       ctx.lineWidth = 6; ctx.strokeStyle = '#12082b'; ctx.fillStyle = '#ffd24a';
-      const tx = HUD.coin.x + cw * .5, ty = HUD.coin.y + ch * .5;
+      const tx = HUD.coin.x + cw * COIN_TEXT.x, ty = HUD.coin.y + ch * COIN_TEXT.y;
       if (n > 0) { ctx.strokeText(n, tx, ty); ctx.fillText(n, tx, ty); }   // at 0 the "0" already printed on hud_coin.png shows
       ctx.restore();
     }
+ 
+    // settings gear (spins a little on hover)
     if (IMG.hud_gear) {
       const g = HUD.gear; hov.gear += ((hov.gearOn ? 1 : 0) - hov.gear) * .25;
       ctx.save(); ctx.translate(g.x + g.w / 2, g.y + g.h / 2); ctx.rotate(hov.gear * G.T * .8); ctx.scale(1 + hov.gear * .1, 1 + hov.gear * .1);
       ctx.drawImage(IMG.hud_gear, -g.w / 2, -g.h / 2); ctx.restore();
     }
-    if (IMG.inventory_bag) {                                             // inventory bag, right under the gear
-      const b = HUD.bag; hov.bag += ((hov.bagOn ? 1 : 0) - hov.bag) * .25;
-      const s = 1 + hov.bag * .1, bob = Math.sin(G.T * 5) * 2 * hov.bag;
-      ctx.save(); ctx.imageSmoothingEnabled = false;
-      ctx.translate(b.x + b.w / 2, b.y + b.h / 2 + bob); ctx.scale(s, s);
-      ctx.drawImage(IMG.inventory_bag, -b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
+ 
+    // inventory bag under the gear
+    if (IMG.inventory_bag) {
+      const b = HUD.bag;
+      ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(b.x + b.w / 2, b.y + b.h / 2); ctx.drawImage(IMG.inventory_bag, -b.w / 2, -b.h / 2, b.w, b.h); ctx.restore();
     }
   }
   function drawOverlay() {
@@ -904,7 +929,7 @@
     const g = x.createRadialGradient(480, 270, 240, 480, 270, 640);
     g.addColorStop(0, 'rgba(8,3,22,0)'); g.addColorStop(1, 'rgba(8,3,22,.7)'); x.fillStyle = g; x.fillRect(0, 0, 960, 540); return c;
   })();
-
+ 
   /* ---------------- update / frame ---------------- */
   function update(dt) {
     G.T += dt;
@@ -940,7 +965,7 @@
     draw();
     requestAnimationFrame(frame);
   }
-
+ 
   /* ---------------- pause / pointer ---------------- */
   addEventListener('cc:pause', () => { G.paused = true; });
   addEventListener('cc:resume', () => { G.paused = false; last = performance.now(); });
@@ -957,23 +982,85 @@
     if (inGear(x, y)) { CC.click(); window.CCPause && CCPause.toggle(); }
     else if (inBag(x, y)) openBag();
   });
-
-  /* ---------------- touch buttons ---------------- */
+ 
+  /* ---------------- touch controls (phones/tablets) ----------------
+     Same layout as the level: a joystick on the left (walk in any direction), and on the right
+     MAP (top), BAG (left), ACT (right). The bottom slot is left empty to keep the same diamond shape. */
   if (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window) {
-    const box = document.createElement('div'); box.id = 'touch';
-    box.innerHTML = '<div class="grp dpad"><button data-k="up">&#9650;</button><button data-k="left">&#9664;</button><button data-k="down">&#9660;</button><button data-k="right">&#9654;</button></div>' +
-                    '<div class="grp"><button data-k="map">MAP</button><button data-k="act">ACT</button></div>';
-    document.body.appendChild(box);
-    box.querySelectorAll('button').forEach(b => {
+    const css = document.createElement('style');
+    css.textContent = `
+      #ccTouch{position:fixed;inset:0;pointer-events:none;z-index:50;font-family:'Press Start 2P',monospace;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+      #ccTouch .ct-stick{position:absolute;left:max(3vw,env(safe-area-inset-left));bottom:max(3vh,env(safe-area-inset-bottom));
+        width:clamp(120px,24vmin,200px);height:clamp(120px,24vmin,200px);border-radius:50%;box-sizing:border-box;
+        background:radial-gradient(circle,rgba(20,10,50,.35) 55%,rgba(123,77,255,.22) 100%);
+        border:3px solid rgba(255,210,74,.75);box-shadow:0 0 0 3px rgba(18,8,43,.6),0 0 18px rgba(123,77,255,.45);
+        pointer-events:auto;touch-action:none}
+      #ccTouch .ct-arrow{position:absolute;color:#ffd24a;opacity:.75;font-size:clamp(10px,2.2vmin,16px);pointer-events:none}
+      #ccTouch .ct-knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;box-sizing:border-box;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%,#c9b6ff,#7b4dff 60%,#3a0f7a);border:3px solid #ffd24a;box-shadow:0 4px 0 #1a0838;
+        pointer-events:none}
+      #ccTouch .ct-cluster{position:absolute;right:max(3vw,env(safe-area-inset-right));bottom:max(3vh,env(safe-area-inset-bottom));
+        display:grid;grid-template-columns:repeat(3,auto);grid-template-rows:repeat(3,auto);gap:clamp(6px,1.4vmin,12px)}
+      #ccTouch .ct-btn{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.5;
+        width:clamp(64px,12vmin,104px);height:clamp(64px,12vmin,104px);box-sizing:border-box;padding:0;border-radius:50%;
+        border:3px solid #ffd24a;background:rgba(20,10,50,.7);color:#fff;font:inherit;font-size:clamp(9px,1.8vmin,14px);
+        box-shadow:0 5px 0 #1a0838,0 0 14px rgba(123,77,255,.5);pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+      #ccTouch .ct-btn.down{background:rgba(123,77,255,.85);transform:translateY(3px);box-shadow:0 2px 0 #1a0838}
+      #ccTouch .ct-act{background:rgba(255,210,74,.18);color:#ffd24a}`;
+    document.head.appendChild(css);
+ 
+    const root = document.createElement('div'); root.id = 'ccTouch';
+    root.innerHTML =
+      '<div class="ct-stick">' +
+        '<span class="ct-arrow" style="top:12%;left:50%;transform:translateX(-50%)">&#9650;</span>' +
+        '<span class="ct-arrow" style="bottom:12%;left:50%;transform:translateX(-50%)">&#9660;</span>' +
+        '<span class="ct-arrow" style="left:9%;top:50%;transform:translateY(-50%)">&#9664;</span>' +
+        '<span class="ct-arrow" style="right:9%;top:50%;transform:translateY(-50%)">&#9654;</span>' +
+        '<div class="ct-knob"></div>' +
+      '</div>' +
+      '<div class="ct-cluster">' +
+        '<button class="ct-btn" data-k="map" style="grid-row:1;grid-column:2">MAP</button>' +
+        '<button class="ct-btn" data-k="bag" style="grid-row:2;grid-column:1">BAG</button>' +
+        '<button class="ct-btn ct-act" data-k="act" style="grid-row:2;grid-column:3">ACT</button>' +
+      '</div>';
+    document.body.appendChild(root);
+ 
+    /* joystick: drag the ring in any direction to walk */
+    const stick = root.querySelector('.ct-stick'), knob = root.querySelector('.ct-knob');
+    let stickId = null;
+    const moveStick = e => {
+      const r = stick.getBoundingClientRect(), R = r.width / 2;
+      const dx = e.clientX - (r.left + R), dy = e.clientY - (r.top + R);
+      const d = Math.min(R * .55, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
+      knob.style.transform = 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px)';
+      const nx = dx / R, ny = dy / R;
+      held.left = nx < -.22; held.right = nx > .22; held.up = ny < -.22; held.down = ny > .22;
+    };
+    const releaseStick = () => {
+      stickId = null; held.left = held.right = held.up = held.down = false; knob.style.transform = '';
+    };
+    stick.addEventListener('pointerdown', e => { e.preventDefault(); stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+    stick.addEventListener('pointermove', e => { if (e.pointerId === stickId) { e.preventDefault(); moveStick(e); } });
+    stick.addEventListener('pointerup', e => { if (e.pointerId === stickId) releaseStick(); });
+    stick.addEventListener('pointercancel', e => { if (e.pointerId === stickId) releaseStick(); });
+ 
+    /* MAP / BAG / ACT buttons */
+    root.querySelectorAll('.ct-btn').forEach(b => {
       const k = b.dataset.k;
-      const on = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('down'); if (k === 'act') interact(); else if (k === 'map') toggleMap(); else held[k] = true; };
-      const off = e => { e.preventDefault(); b.classList.remove('down'); if (k in held) held[k] = false; };
-      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      const on = e => {
+        e.preventDefault(); b.classList.add('down');
+        if (k === 'act') interact(); else if (k === 'map') toggleMap(); else if (k === 'bag') CCBag.open();
+      };
+      const off = e => { e.preventDefault(); b.classList.remove('down'); };
+      b.addEventListener('pointerdown', on);
+      b.addEventListener('pointerup', off);
+      b.addEventListener('pointercancel', off);
+      b.addEventListener('pointerleave', off);
     });
   }
-
+ 
   document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = held.up = held.down = false; } });
-
+ 
   /* ---------------- FULL SCREEN ----------------
      The game goes full screen on your first click / key press (browsers only allow it after a click).
      Press F to turn full screen on / off. (Esc leaves full screen too.) */
@@ -993,13 +1080,13 @@
     fsTried = true; if (!fsEl()) goFullscreen();
   };
   addEventListener('pointerdown', autoFullscreen); addEventListener('keydown', autoFullscreen);
-
+ 
   CCBag.setOptions({
     canOpen: () => !G.paused && !G.mapOpen && !G.leaving,
     paused: () => G.paused
   });
   addEventListener('cc:bagopen', () => { for (const k in keys) keys[k] = false; held.left = held.right = held.up = held.down = false; });
-
+ 
   /* ---------------- go ---------------- */
   CCBag.clear();                                                      // unsolved scrolls stay in the level they came from
   load();
