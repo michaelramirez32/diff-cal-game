@@ -169,10 +169,10 @@
   let camX = 0;                                                     // camera: left edge of the view, in world pixels
   const camTarget = () => clamp(P.x - W * .45, 0, WORLD_W - W);
   /* ---------------- ATTACKS ----------------
-     Z = slash (1), X = dash thrust (2), C = slam (3). Enemies go in Game.enemies as {x,y,w,h,hurt(n)}. */
+     J = slash (1), K = dash thrust (2), C = slam (3). Enemies go in Game.enemies as {x,y,w,h,hurt(n)}. */
   const ATK = { cur: null, cool: 0 };
   const FX = [];
-  const ATK_KEYS = { KeyZ: 1, KeyX: 2, KeyC: 3 };
+  const ATK_KEYS = { KeyJ: 1, KeyK: 2, KeyC: 3 };
  
   /* put the king at the start of the level. Walking between areas is now seamless (no area change). */
   function placeKing() {
