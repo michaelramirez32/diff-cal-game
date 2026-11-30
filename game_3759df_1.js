@@ -117,21 +117,26 @@
      and from DEAD_READY the YES / NO buttons and ENTER work.
      assets/gameover.mp3 plays the moment the king dies (the level music pauses, and comes back on restart). */
   const DEAD_SHOW = 1.7, DEAD_READY = 2.6;
-  const overSnd = new Audio('assets/gameover_1.mp3'); overSnd.preload = 'auto'; overSnd.loop = false;  // plays once (assets/gameover_1.mp3)
+  const overSnd = new Audio('assets/gameover_1_556f1a.mp3'); overSnd.preload = 'auto'; overSnd.loop = false;   // game over sound, plays once
+  const overLoop = new Audio('assets/gameover_88a164.mp3'); overLoop.preload = 'auto'; overLoop.loop = true;     // game over loop, keeps repeating until YES / NO
   const levelMusic = () => document.getElementById('bgm');
-  overSnd.onerror = () => console.warn('[game over] assets/gameover_1.mp3 not found or not playable. Check the file name and folder.');
+  overSnd.onerror = () => console.warn('[game over] assets/gameover_1_556f1a.mp3 not found or not playable. Check the file name and folder.');
+  overLoop.onerror = () => console.warn('[game over] assets/gameover_88a164.mp3 not found or not playable. Check the file name and folder.');
   function playOver() {
     const m = levelMusic(); if (m) m.pause();
     const s = CC.settings;
     if (!s || s.mute || !s.sfx) { console.info('[game over] sound skipped: muted or SFX volume is 0 in Settings.'); return; }
     try {
-      overSnd.currentTime = 0; overSnd.volume = Math.min(1, s.sfx);
-      const p = overSnd.play();
+      const vol = Math.min(1, s.sfx);
+      overSnd.currentTime = 0; overSnd.volume = vol;
+      overLoop.currentTime = 0; overLoop.volume = vol;
+      const p = overSnd.play(), p2 = overLoop.play();
       if (p && p.catch) p.catch(err => console.warn('[game over] play() blocked or failed:', err));
+      if (p2 && p2.catch) p2.catch(err => console.warn('[game over] loop play() blocked or failed:', err));
     } catch (e) { console.warn('[game over] error:', e); }
   }
   function stopOver() {
-    try { overSnd.pause(); overSnd.currentTime = 0; } catch (e) {}
+    try { overSnd.pause(); overSnd.currentTime = 0; overLoop.pause(); overLoop.currentTime = 0; } catch (e) {}
     const m = levelMusic(); if (m && !(CC.settings && CC.settings.mute)) { const p = m.play(); if (p && p.catch) p.catch(() => {}); }
   }
  
@@ -1142,7 +1147,7 @@
     else if (inBag(x, y) && !G.paused && (G.state === 'play' || G.state === 'spawn')) { CC.click(); CCBag.open(); }
     else if (G.state === 'dead' && G.deadT > DEAD_READY) {
       if (inRect(x, y, OVER_YES)) Game.restart();
-      else if (inRect(x, y, OVER_NO)) { try { overSnd.pause(); } catch (e) {} location.href = 'overworld.html'; }
+      else if (inRect(x, y, OVER_NO)) { try { overSnd.pause(); overLoop.pause(); } catch (e) {} location.href = 'overworld.html'; }
     }
   });
  
