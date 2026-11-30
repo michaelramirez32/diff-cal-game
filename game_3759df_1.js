@@ -307,15 +307,13 @@
      Area 1: WAVE 1 = zombies, WAVE 2 = officers. Enemies drop a scroll when they die.
      Picking up a scroll opens a differential-calculus problem the king must answer.
      ========================================================= */
-  /* LAVA REALM (level 1) defaults: 14 zombies (the new zombie sprite) in 4 waves, 6 scrolls fall, 3 must be solved (0/3). Other levels set waves / scrolls / need in their own level file. */
+  /* LAVA REALM (level 1) defaults: 11 zombies in 4 waves. Only 3 scrolls fall in the whole level and all 3 must be solved (0/3) to open the exit.
+     The scrolls are NOT given right away: waves 2, 3 and 4 each drop one, late in the wave (see killEnemy). Other levels set waves / scrolls / need in their own level file. */
   const WAVES = L.waves || { 0: [ { type: 'zombie2', n: 3 }, { type: 'zombie2', n: 3 }, { type: 'zombie3', n: 2 }, { type: 'zombie3', n: 3 } ] };   // change numbers here to make waves bigger
-  const SCROLL_TOTAL = L.scrolls || 6;                                // how many scrolls fall in the whole level (picked from the enemies, so every one can be reached)
-  let scrollPlan = [], planI = 0;
-  function makeScrollPlan() {                                         // decide which enemies carry a scroll: exactly SCROLL_TOTAL of them, spread at random
-    const total = (WAVES[0] || []).reduce((s, d) => s + d.n, 0), n = Math.min(SCROLL_TOTAL, total);
-    scrollPlan = Array(total).fill(false); planI = 0;
-    Array.from({ length: total }, (_, i) => i).sort(() => Math.random() - .5).slice(0, n).forEach(i => { scrollPlan[i] = true; });
-  }
+  const SCROLL_TOTAL = L.scrolls || 3;                                // how many scrolls fall in the whole level (one per wave, in the LAST waves)
+  const SCROLL_LATE = 2;                                              // the scroll drops on the kill that leaves this many enemies (bigger = earlier, 0 = the very last enemy)
+  let scrollPlan = [], planI = 0;                                     // (old random plan, no longer used for drops)
+  function makeScrollPlan() { scrollPlan = []; planI = 0; }
   makeScrollPlan();
   const SPAWN_X = [1000, 1250, 1700, 1820, 1120];
   const ETYPES = {
@@ -381,7 +379,7 @@
     const D = ETYPES[type];
     const e = { type, D, cx: x, fy: GROUND + FOOT, vx: 0, vy: 0, hp: D.hp, face: -1, onGround: true, t: rnd(0, 9), spawnT: 0, flash: 0, stun: 0,
                 cd: type === 'officer' ? rnd(.1, .3) : rnd(1.2, 2.2), wind: 0, lunge: 0, dead: false, x: 0, y: 0, w: 0, h: 0, hurt(n) { hurtEnemy(e, n); } };
-    e.scroll = !!scrollPlan[planI++]; syncRect(e); Game.enemies.push(e); burst(x, e.fy - 10, 10, WATER, 200); sfx.spawnE();
+    e.scroll = false; syncRect(e); Game.enemies.push(e); burst(x, e.fy - 10, 10, WATER, 200); sfx.spawnE();   // scrolls are decided when the enemy dies (see killEnemy)
   }
   function hurtEnemy(e, n) {
     if (e.dead || e.spawnT < 1) return;
@@ -394,7 +392,17 @@
     e.dead = true; const i = Game.enemies.indexOf(e); if (i >= 0) Game.enemies.splice(i, 1);
     if (e.type === 'boss' && L.ending && !Game.enemies.some(x => x.type === 'boss')) G.endWait = 2.4;   // final boss down: ending after a short pause
     corpses.push({ e, t: 0 }); burst(e.cx, e.fy - e.D.hit * .5, 18, WATER, 300); sfx.kill();
-    if (e.scroll) dropScroll(e.cx, e.fy - 110);                        // only the enemies picked in makeScrollPlan carry a scroll
+    {                                                                 // 1 scroll per wave, only in the LAST SCROLL_TOTAL waves, dropped LATE in the wave
+      const defs = WAVES[G.area], s = WS[G.area];
+      if (defs && s) {
+        s.kills = (s.kills || 0) + 1;
+        const left = Game.enemies.length + (s.queue ? s.queue.length : 0);      // enemies still alive or waiting to spawn in this wave
+        const late = left <= SCROLL_LATE;                                       // the wave is nearly finished
+        if (s.idx >= defs.length - SCROLL_TOTAL && !s.gotScroll && (late || left === 0)) {
+          s.gotScroll = true; dropScroll(e.cx, e.fy - 110);
+        }
+      }
+    }
     const cd = COIN_DROPS[e.type] || [2, 3];
     dropCoins(e.cx, e.fy - 90, cd[0] + ((Math.random() * (cd[1] - cd[0] + 1)) | 0));   // + some coins
   }
@@ -466,7 +474,7 @@
     const groups = d.mix || [{ type: d.type, n: d.n }];                 // mix = several enemy types in ONE wave
     const total = groups.reduce((a, g) => a + g.n, 0);
     const isBoss = groups.some(g => g.type === 'boss');
-    s.phase = isBoss ? 'awaken' : 'active'; s.queue = []; s.sp = 0; s.t = 0;
+    s.phase = isBoss ? 'awaken' : 'active'; s.queue = []; s.sp = 0; s.t = 0; s.kills = 0; s.total = total; s.gotScroll = false;   // gotScroll = this wave's scroll was already dropped
     // spread the enemies across the WHOLE map (not one spot), in random order each wave
     const lo = PLAYER_SPAWN + 380, hi = WORLD_W - 260;
     const xs = Array.from({ length: total }, (_, i) => lo + (hi - lo) * (i + rnd(.2, .8)) / total).sort(() => Math.random() - .5);
@@ -992,7 +1000,7 @@
     }
     const COIN_W = 200, coinIm = IMG.hud_coin, coinS = coinIm ? COIN_W / coinIm.width : 1;   // coin HUD width on screen (px)
     coinIm && drawCoinPlate(coinIm, HUD.coin.x, HUD.coin.y, coinS);
-    {                                                                   // scroll counter beside the coins: [scroll] 0/6
+    {                                                                   // scroll counter beside the coins: [scroll] 0/3
       const sIm = IMG.hud_solved, coinW = coinIm ? coinIm.width * coinS : 130, coinH = coinIm ? coinIm.height * coinS : 61;
       const iH = 56, iS = sIm ? iH / sIm.height : 1, iW = sIm ? sIm.width * iS : 0;   // scroll icon height on screen = 56 px
       const ix = HUD.coin.x + 6, iy = HUD.coin.y + coinH + 10;     // scroll counter sits below the coin
