@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#12082b">
+  <title>Calculus Adventure - Overworld</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="settings.css?v=2">
+  <link rel="stylesheet" href="pause.css?v=2">
+  <style>
+    html,body{margin:0;height:100%;height:100dvh;background:#12082b;overflow:hidden;font-family:'Press Start 2P',monospace;color:#fff}
+    /* 16:9 game screen, centered, scaled to fit */
+    #game{position:absolute;left:50%;top:50%;width:min(100vw,177.78vh);width:min(100dvw,177.78dvh);aspect-ratio:16/9;
+          transform:translate(-50%,-50%);background:#12082b;touch-action:none}
+    #ccPauseBtn{display:none !important}   /* the gear in the HUD is the pause button */
+    /* on-screen controls (only created on touch devices) */
+    #touch{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;
+           padding:0 max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+           z-index:50;pointer-events:none}
+    #touch .grp{display:flex;gap:12px;align-items:flex-end}
+    #touch .dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,64px);gap:8px}
+    #touch .dpad [data-k=up]{grid-column:2;grid-row:1}
+    #touch .dpad [data-k=left]{grid-column:1;grid-row:2}
+    #touch .dpad [data-k=down]{grid-column:2;grid-row:2}
+    #touch .dpad [data-k=right]{grid-column:3;grid-row:2}
+    #touch button{pointer-events:auto;width:64px;height:64px;border:3px solid #fff;border-radius:14px;background:rgba(20,10,50,.55);
+                  color:#fff;font:inherit;font-size:16px;touch-action:none}
+    #touch button[data-k=act],#touch button[data-k=map]{width:84px;font-size:12px}
+    #touch button.down{background:rgba(120,80,220,.75)}
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <script src="debug_show_errors.js"></script>
+  <script src="settings.js"></script>
+  <script src="pause.js"></script>
+  <script src="bag.js"></script>
+  <script src="overworld.js"></script>
+  <script src="overworld_intro.js"></script>   <!-- story + the 4 maps (plays once per new run) -->
+  <audio id="bgm" src="assets/game_theme.mp3" loop preload="auto"></audio>
+  <script>
+    /* background music - same helper as the other pages (Music slider + Mute from Settings) */
+    (function () {
+      const bgm = document.getElementById('bgm');
+      bgm.volume = .5;
+      const volumeWorks = bgm.volume === .5;
+      let gain = null;
+      const useGain = () => {
+        if (volumeWorks || gain) return;
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          gain = ctx.createGain(); ctx.createMediaElementSource(bgm).connect(gain); gain.connect(ctx.destination);
+          if (ctx.state === 'suspended') ctx.resume();
+        } catch (e) {}
+      };
+      const applyVolume = () => {
+        const v = CC.settings.mute ? 0 : CC.settings.music;
+        bgm.muted = CC.settings.mute;
+        if (volumeWorks) bgm.volume = v; else if (gain) gain.gain.value = v;
+      };
+      window.addEventListener('cc:settings', applyVolume);
+      applyVolume();
+      const events = ['pointerdown', 'keydown', 'touchstart'];
+      const started = () => { useGain(); applyVolume(); };
+      const unlock = () => { bgm.play().then(() => { started(); events.forEach(ev => removeEventListener(ev, unlock)); }).catch(() => {}); };
+      bgm.play().then(started).catch(() => events.forEach(ev => addEventListener(ev, unlock)));
+    })();
+  </script>
+</body>
+</html>
