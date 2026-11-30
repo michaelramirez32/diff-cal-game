@@ -1108,8 +1108,8 @@
     ctx.restore();
     if (UNDER) drawUnderFront();
     ctx.drawImage(vig, 0, 0, W, H);
-    drawHUD();
-    drawBagBadge();
+    if (G.state !== 'dead') { drawHUD(); drawBagBadge(); }     // HUD disappears the moment the king dies
+    if (touchRoot) touchRoot.style.display = G.state === 'dead' ? 'none' : '';   // phone buttons hide too, come back on restart
     drawBossBar();
     drawWaveUI();
     drawOverlay();
@@ -1154,6 +1154,7 @@
   /* ---------------- touch controls (phones/tablets) ----------------
      Left: a joystick (drag left / right to walk).
      Right: SKILL 1 (top), SKILL 2 (left), SKILL 3 (right), JUMP (bottom). */
+  let touchRoot = null;                                              // the on-screen buttons (HTML, not canvas)
   if (matchMedia('(pointer:coarse)').matches) {
     const css = document.createElement('style');
     css.textContent = `
@@ -1177,7 +1178,7 @@
       #ccTouch .ct-jump{background:rgba(255,210,74,.18);color:#ffd24a}`;
     document.head.appendChild(css);
 
-    const root = document.createElement('div'); root.id = 'ccTouch';
+    const root = document.createElement('div'); root.id = 'ccTouch'; touchRoot = root;
     root.innerHTML =
       '<div class="ct-stick">' +
         '<span class="ct-arrow" style="left:12%">&#9664;</span><span class="ct-arrow" style="right:12%">&#9654;</span>' +
