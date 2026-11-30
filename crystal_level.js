@@ -23,8 +23,8 @@ window.CC_LEVEL = {
     { x: 760, y: 172 }, { x: 1150, y: 250 }, { x: 1000, y: 362 },
     { x: 560, y: 440 }, { x: 1300, y: 440 }
   ],
-  scrolls: 10,                                            // 10 scrolls fall in this level ...
-  need: 8,                                                // ... and 8 must be solved to open the exit (0/8)
+  scrolls: 4,                                            // 10 scrolls fall in this level ...
+  need: 3,                                                // ... and 8 must be solved to open the exit (0/8)
   waves: { 0: [
     { type: 'crystal', n: 3 },
     { type: 'demon', n: 4 },

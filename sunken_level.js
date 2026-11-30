@@ -22,7 +22,7 @@ window.CC_LEVEL = {
   boxes: [                                                // breakable boxes: x = centre, y = the surface they sit on
     { x: 900, y: 392 }, { x: 1300, y: 392 }, { x: 1060, y: 118 }, { x: 1260, y: 218 }, { x: 800, y: 274 }
   ],
-  scrolls: 11,                                            // 11 scrolls fall in this level ...
-  need: 7,                                                // ... and 7 must be solved to open the exit (0/7)
+  scrolls: 4,                                            // 11 scrolls fall in this level ...
+  need: 3,                                                // ... and 7 must be solved to open the exit (0/7)
   waves: { 0: [ { type: 'sunkmon', n: 4 }, { type: 'sunkmon', n: 4 }, { type: 'sunkmon', n: 3 }, { type: 'sunkmon', n: 4 }, { type: 'sunkmon', n: 4 }, { type: 'sunkmon', n: 3 } ] }   // 22 enemies
 };

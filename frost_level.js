@@ -28,7 +28,7 @@ window.CC_LEVEL = {
     { x: 760, y: 152 }, { x: 1150, y: 258 },
     { x: 680, y: 480 }, { x: 1600, y: 480 }
   ],
-  scrolls: 8,                                             // 8 scrolls fall in this level ...
-  need: 5,                                                // ... and 5 must be solved to open the exit (0/5). The 3 spare ones are for the scrolls you lose (time up)
+  scrolls: 4,                                             // 8 scrolls fall in this level ...
+  need: 3,                                                // ... and 5 must be solved to open the exit (0/5). The 3 spare ones are for the scrolls you lose (time up)
   waves: { 0: [ { type: 'zombie', n: 4 }, { type: 'officer', n: 2 }, { type: 'zombie', n: 5 }, { type: 'officer', n: 3 }, { type: 'zombie', n: 4 } ] }   // 18 enemies = lots of coins
 };
