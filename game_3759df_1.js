@@ -66,7 +66,7 @@
  
   /* ---------------- assets ---------------- */
   const IMG = {};
-  const NAMES = ['king-ow', 'king-atk', 'hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_solved', 'hud_map', 'hud_gear', 'inventory_bag', 'zombie_walk_strip', 'zombie_attack_strip', 'zombie2_walk', 'zombie2_atk', 'zombie3_walk', 'zombie3_atk', 'officer_walk_strip', 'officer_attack_strip', 'demon_walk', 'demon_atk', 'boss_walk_strip', 'boss_attack_strip', 'sunk_walk_strip', 'sunk_attack_strip', 'crystal_walk', 'crystal_atk'];
+  const NAMES = ['king-ow', 'king-atk', 'hud_health', 'heart_full', 'heart_empty', 'hud_coin', 'hud_solved', 'scroll_icon', 'hud_map', 'hud_gear', 'inventory_bag', 'zombie_walk_strip', 'zombie_attack_strip', 'zombie2_walk', 'zombie2_atk', 'zombie3_walk', 'zombie3_atk', 'officer_walk_strip', 'officer_attack_strip', 'demon_walk', 'demon_atk', 'boss_walk_strip', 'boss_attack_strip', 'sunk_walk_strip', 'sunk_attack_strip', 'crystal_walk', 'crystal_atk'];
   const loadImg = n => new Promise(res => {
     const i = new Image(); i.onload = () => res(IMG[n] = i); i.onerror = () => res(IMG[n] = null); i.src = A + n + '.png';
   });
@@ -1001,8 +1001,8 @@
     const COIN_W = 200, coinIm = IMG.hud_coin, coinS = coinIm ? COIN_W / coinIm.width : 1;   // coin HUD width on screen (px)
     coinIm && drawCoinPlate(coinIm, HUD.coin.x, HUD.coin.y, coinS);
     {                                                                   // scroll counter beside the coins: [scroll] 0/3
-      const sIm = IMG.hud_solved, coinW = coinIm ? coinIm.width * coinS : 130, coinH = coinIm ? coinIm.height * coinS : 61;
-      const iH = 56, iS = sIm ? iH / sIm.height : 1, iW = sIm ? sIm.width * iS : 0;   // scroll icon height on screen = 56 px
+      const sIm = IMG.scroll_icon || IMG.hud_solved, coinW = coinIm ? coinIm.width * coinS : 130, coinH = coinIm ? coinIm.height * coinS : 61;
+      const iH = 64, iS = sIm ? iH / sIm.height : 1, iW = sIm ? sIm.width * iS : 0;   // scroll icon height on screen = 64 px (assets/sprites/scroll_icon.png)
       const ix = HUD.coin.x + 6, iy = HUD.coin.y + coinH + 10;     // scroll counter sits below the coin
       if (sIm) ctx.drawImage(sIm, ix, iy, iW, iH);
       ctx.save(); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = "26px 'Press Start 2P', monospace";
