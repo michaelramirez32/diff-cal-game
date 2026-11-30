@@ -117,12 +117,18 @@
      and from DEAD_READY the YES / NO buttons and ENTER work.
      assets/gameover.mp3 plays the moment the king dies (the level music pauses, and comes back on restart). */
   const DEAD_SHOW = 1.7, DEAD_READY = 2.6;
-  const overSnd = new Audio('assets/gameover.mp3'); overSnd.preload = 'auto'; overSnd.loop = false;  // plays once (Game_Over_Sound_Effect.mp3, saved as assets/gameover.mp3)
+  const overSnd = new Audio('assets/gameover_1.mp3'); overSnd.preload = 'auto'; overSnd.loop = false;  // plays once (assets/gameover_1.mp3)
   const levelMusic = () => document.getElementById('bgm');
+  overSnd.onerror = () => console.warn('[game over] assets/gameover_1.mp3 not found or not playable. Check the file name and folder.');
   function playOver() {
     const m = levelMusic(); if (m) m.pause();
-    const s = CC.settings; if (!s || s.mute || !s.sfx) return;
-    try { overSnd.currentTime = 0; overSnd.volume = Math.min(1, s.sfx); const p = overSnd.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    const s = CC.settings;
+    if (!s || s.mute || !s.sfx) { console.info('[game over] sound skipped: muted or SFX volume is 0 in Settings.'); return; }
+    try {
+      overSnd.currentTime = 0; overSnd.volume = Math.min(1, s.sfx);
+      const p = overSnd.play();
+      if (p && p.catch) p.catch(err => console.warn('[game over] play() blocked or failed:', err));
+    } catch (e) { console.warn('[game over] error:', e); }
   }
   function stopOver() {
     try { overSnd.pause(); overSnd.currentTime = 0; } catch (e) {}
